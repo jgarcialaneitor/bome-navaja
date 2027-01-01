@@ -921,9 +921,10 @@ def leer_articulo(
     resolver; ``BOME-AX-2019-103`` located without trusting it, see
     :func:`localizar_articulo`, optionally helped by ``boletin_de_articulo``)
     or a bulletin CVE plus ``numero``. Old articles without HTML text
-    (2014-2016) fall back to the article PDF when the page links one;
-    otherwise the result has ``fuente: "ninguna"``, no pages and an ``aviso``
-    pointing to the bulletin PDF.
+    fall back to the article PDF when the page links it or shows its pages as
+    PDFs only (seen in January 2027: the article PDF exists but is not
+    linked); otherwise (2014-2016) the result has ``fuente: "ninguna"``, no
+    pages and an ``aviso`` pointing to the PDFs left to try.
     """
     budget = _budget(max_caracteres)
     article = localizar_articulo(
@@ -943,7 +944,8 @@ def leer_articulo(
             metadatos=metadata,
         )
     no_html = f"{article.cve} has no HTML text on the site"
-    if article.pdf_url is not None:
+    page_pdfs = [page.cve for page in article.pages if page.cve and page.pdf_url]
+    if article.pdf_url is not None or page_pdfs:
         try:
             chunk = leer_pdf(
                 client,
@@ -956,22 +958,37 @@ def leer_articulo(
             no_pdf = f"{no_html} and its PDF answered 404"
         else:
             note = f"{no_html}; text read from the article PDF."
+            pages = chunk.paginas
+            if chunk.total_paginas == len(article.pages):
+                pages = tuple(replace(p, pagina_bome=article.pages[p.numero - 1].number) for p in pages)
             return replace(
                 chunk,
+                paginas=pages,
                 aviso=f"{note} {chunk.aviso}" if chunk.aviso else note,
-                metadatos={**metadata, **(chunk.metadatos or {})},
+                metadatos={
+                    **metadata,
+                    "pdf_url": article.pdf_url or chunk.url,
+                    **(chunk.metadatos or {}),
+                },
             )
     else:
         no_pdf = f"{no_html} and no article PDF is offered"
+    if page_pdfs:
+        aviso = (
+            f"{no_pdf}, but the site offers its pages as PDFs: read them with leer_pdf "
+            f"({', '.join(page_pdfs)}). The whole bulletin PDF is {metadata['pdf_boletin_url']}."
+        )
+    else:
+        aviso = (
+            f"{no_pdf} (usual for 2014-2016 bulletins). The whole bulletin PDF is "
+            f"{metadata['pdf_boletin_url']}, but for those years it also answered 404 "
+            "when checked."
+        )
     return _no_text(
         cve=article.cve,
         url=article.url,
         budget=budget,
-        aviso=(
-            f"{no_pdf} (usual for 2014-2016 bulletins). The whole bulletin PDF is "
-            f"{metadata['pdf_boletin_url']}, but for those years it also answered 404 "
-            "when checked."
-        ),
+        aviso=aviso,
         metadatos=metadata,
         desde_pagina=desde_pagina,
         desde_caracter=desde_caracter,

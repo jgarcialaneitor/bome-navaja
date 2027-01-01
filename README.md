@@ -216,7 +216,7 @@ Si `ver_bome` no encuentra un boletín anterior a 2022 en bomemelilla.es, su err
 
 Para seguir leyendo, pasa `desde_pagina` y `desde_caracter` tal cual vienen en `siguiente`.
 
-`leer_articulo` acepta el CVE del artículo (`BOME-A-2026-1051`) o el del boletín más `numero`. Para los artículos de 2014–2016, que no tienen texto, responde con `fuente: "ninguna"` y un aviso.
+`leer_articulo` acepta el CVE del artículo (`BOME-A-2026-1051`) o el del boletín más `numero`. Para los artículos de 2014–2016, que no tienen texto, responde con `fuente: "ninguna"` y un aviso. Si la web solo ofrece el artículo en PDF (visto en enero de 2027), lee el PDF del artículo y responde con `fuente: "pdf"`.
 
 ---
 
