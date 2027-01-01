@@ -872,7 +872,8 @@ def leer_articulo(
     el índice local si lo tiene y, si no, el calendario del año y las páginas de sus boletines
     extraordinarios (puede costar unas peticiones más). Nunca se devuelve un artículo distinto
     del pedido. Los artículos de 2014-2016 no tienen texto en el sitio:
-    fuente="ninguna" y un aviso. Paginación: devuelve páginas enteras hasta max_caracteres
+    fuente="ninguna" y un aviso. Si la web solo lo ofrece en PDF, se lee el PDF del artículo
+    (fuente="pdf"). Paginación: devuelve páginas enteras hasta max_caracteres
     (1000-100000, por defecto 20000), siempre al menos una; una página
     más larga que max_caracteres se corta ahí (cortada=true). Si 'siguiente' no es null, vuelve
     a llamar con desde_pagina y desde_caracter de 'siguiente' para continuar; null significa

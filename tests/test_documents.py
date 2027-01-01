@@ -928,6 +928,37 @@ def test_leer_articulo_stub_whose_pdf_is_missing(site: Site, pdfs: Path) -> None
     assert result.aviso is not None and "404" in result.aviso
 
 
+def test_leer_articulo_with_only_page_pdfs_reads_the_unlinked_article_pdf(site: Site, pdfs: Path) -> None:
+    # Live 2027-01-01: BOME-A-2027-8 embeds one PDF per page (18-24), has no HTML text and
+    # links no article PDF, but /bome/descargar/BOME-A-2027-8.pdf answers 200 with 7 pages.
+    site.page("/bome/BOME-B-2027-6445/articulo/8", "art2027.html")
+    site.pdf("BOME-A-2027-8", make_pdf([f"Texto {n}" for n in range(18, 25)]))
+    with site.client() as client:
+        result = leer_articulo(client, "BOME-B-2027-6445", 8)
+    assert site.paths() == ["/bome/BOME-B-2027-6445/articulo/8", "/bome/descargar/BOME-A-2027-8.pdf"]
+    assert result.fuente == "pdf"
+    assert result.cve == "BOME-A-2027-8"
+    assert result.total_paginas == 7
+    assert result.completo is True
+    assert [(p.numero, p.pagina_bome, p.texto) for p in result.paginas] == [
+        (n - 17, n, f"Texto {n}") for n in range(18, 25)
+    ]
+    assert result.metadatos["pdf_url"] == f"{BASE}/bome/descargar/BOME-A-2027-8.pdf"
+    assert result.aviso == "BOME-A-2027-8 has no HTML text on the site; text read from the article PDF."
+
+
+def test_leer_articulo_with_page_pdfs_but_no_article_pdf_names_them(site: Site, pdfs: Path) -> None:
+    site.page("/bome/BOME-B-2027-6445/articulo/8", "art2027.html")
+    with site.client() as client:
+        result = leer_articulo(client, "BOME-B-2027-6445", 8)
+    assert result.fuente == "ninguna"
+    assert result.metadatos["pdf_url"] is None
+    assert result.aviso is not None
+    assert "BOME-P-2027-18" in result.aviso and "BOME-P-2027-24" in result.aviso
+    assert "leer_pdf" in result.aviso
+    assert "2014-2016" not in result.aviso
+
+
 # --------------------------------------------------------------------------- leer_boletin
 
 
